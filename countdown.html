@@ -433,7 +433,14 @@
   tick();
   setInterval(tick, 200);
   requestAnimationFrame(loop);
-  if (!reduce){ maybeShoot(); setTimeout(function(){ launch(); }, 400); }
+  if (!reduce){
+    maybeShoot();
+    setTimeout(function(){ launch(); }, 400);
+    (function autoLaunch(){
+      if (!zeroed) launch();
+      setTimeout(autoLaunch, 2100 + Math.random()*1900);
+    })();
+  }
   else { launch(); }
 })();
 </script>
