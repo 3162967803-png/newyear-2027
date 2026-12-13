@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100409">
+<title>跨年倒计时 · 2027</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0a0306}
+  body{
+    font-family:"Songti SC","Noto Serif CJK SC","STSong",serif;
+    color:#f6e3c5;position:fixed;inset:0;user-select:none;-webkit-user-select:none
+  }
+  #sky{
+    position:absolute;inset:0;
+    background:radial-gradient(120% 85% at 50% 0%,#3a0d16 0%,#180610 45%,#080205 100%)
+  }
+  #sky::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(55% 35% at 50% 108%,rgba(212,60,70,.32),transparent 70%)
+  }
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  .wrap{
+    position:relative;z-index:2;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:6vh 20px 10vh;text-align:center
+  }
+  .kicker{
+    font-size:clamp(12px,3.4vw,15px);letter-spacing:.42em;text-indent:.42em;
+    color:rgba(246,227,197,.62);margin-bottom:clamp(18px,4vh,30px)
+  }
+  .clock{
+    display:flex;align-items:flex-start;justify-content:center;
+    gap:clamp(8px,2.6vw,18px);margin-bottom:clamp(20px,4vh,34px)
+  }
+  .unit{min-width:clamp(52px,15vw,86px)}
+  .num{
+    font-size:clamp(38px,13vw,72px);font-weight:600;line-height:1;
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+    background:linear-gradient(180deg,#fff5d8 0%,#f3c162 52%,#c58c2b 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 18px rgba(245,196,105,.28))
+  }
+  .num.tick{animation:tk .5s ease-out}
+  @keyframes tk{0%{transform:scale(1.07);filter:drop-shadow(0 0 22px rgba(255,210,140,.75))}100%{transform:scale(1)}}
+  .lab{
+    margin-top:10px;font-size:clamp(10px,2.8vw,12px);letter-spacing:.2em;
+    color:rgba(246,227,197,.5)
+  }
+  .date{
+    font-size:clamp(12px,3.4vw,14px);letter-spacing:.18em;color:rgba(246,227,197,.66)
+  }
+  .rule{
+    width:clamp(80px,24vw,140px);height:1px;margin:clamp(16px,3vh,26px) 0;
+    background:linear-gradient(90deg,transparent,#c8912f,transparent)
+  }
+  .hint{
+    position:absolute;left:0;right:0;bottom:max(6vh,30px);z-index:3;
+    font-size:12px;letter-spacing:.24em;color:rgba(246,227,197,.38);
+    animation:pl 3.2s ease-in-out infinite;text-align:center
+  }
+  @keyframes pl{0%,100%{opacity:.32}50%{opacity:.78}}
+  /* 到点后 */
+  .done{display:none}
+  body.zero .clock,body.zero .kicker,body.zero .date,body.zero .rule{display:none}
+  body.zero .done{display:block;animation:pop .9s cubic-bezier(.2,.9,.2,1) both}
+  @keyframes pop{0%{opacity:0;transform:scale(.86)}100%{opacity:1;transform:scale(1)}}
+  .done .y{
+    font-size:clamp(58px,18vw,104px);font-weight:700;line-height:1;
+    background:linear-gradient(180deg,#fff6dc,#f5c469 46%,#c8912f);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 26px rgba(245,196,105,.4))
+  }
+  .done .t{
+    margin-top:18px;font-size:clamp(26px,8vw,38px);letter-spacing:.3em;text-indent:.3em;
+    color:#ffe9c9;text-shadow:0 0 28px rgba(255,180,120,.5)
+  }
+  .done .s{margin-top:16px;font-size:13px;letter-spacing:.16em;color:rgba(246,227,197,.62);line-height:2}
+  @media (prefers-reduced-motion:reduce){.hint,.num.tick{animation:none}}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="fw"></canvas>
+
+<main class="wrap">
+  <p class="kicker">距离 2027 还有</p>
+
+  <div class="clock">
+    <div class="unit"><div class="num" id="d">--</div><div class="lab">天</div></div>
+    <div class="unit"><div class="num" id="h">--</div><div class="lab">时</div></div>
+    <div class="unit"><div class="num" id="m">--</div><div class="lab">分</div></div>
+    <div class="unit"><div class="num" id="s">--</div><div class="lab">秒</div></div>
+  </div>
+
+  <div class="rule"></div>
+  <div class="date">2027 年 1 月 1 日 · 00:00</div>
+
+  <div class="done">
+    <div class="y">2027</div>
+    <div class="t">新年快乐</div>
+    <div class="s">时间到了<br>新的一年，请多指教</div>
+  </div>
+</main>
+
+<p class="hint">轻点屏幕，放一朵烟花</p>
+
+<script>
+(function(){
+  // 2027-01-01 00:00 北京时间 = 2026-12-31 16:00 UTC，所有设备看到同一个瞬间
+  var TARGET = Date.UTC(2026, 11, 31, 16, 0, 0);
+  var d = document.getElementById('d'), h = document.getElementById('h'),
+      m = document.getElementById('m'), s = document.getElementById('s');
+  var last = -1, fired = false;
+
+  function p2(n){ return n < 10 ? '0' + n : '' + n; }
+
+  function tick(){
+    var diff = TARGET - Date.now();
+    if (diff <= 0){
+      if (!fired){ fired = true; document.body.classList.add('zero'); finale(); }
+      return;
+    }
+    var dd = Math.floor(diff / 86400000);
+    var hh = Math.floor(diff % 86400000 / 3600000);
+    var mm = Math.floor(diff % 3600000 / 60000);
+    var ss = Math.floor(diff % 60000 / 1000);
+    d.textContent = dd;
+    h.textContent = p2(hh);
+    m.textContent = p2(mm);
+    s.textContent = p2(ss);
+    var sec = Math.floor(diff / 1000);
+    if (sec !== last){
+      last = sec;
+      s.classList.remove('tick');
+      void s.offsetWidth;
+      s.classList.add('tick');
+    }
+  }
+  tick();
+  setInterval(tick, 250);
+
+  /* ---- 烟花 ---- */
+  var c = document.getElementById('fw'), ctx = c.getContext('2d');
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var parts = [], rockets = [];
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var PAL = [['#ffd9a0','#ff9f68'],['#ffb3c1','#ff5c8a'],['#c9e7ff','#6fb8ff'],
+             ['#ffe9a8','#ffc53d'],['#e3d0ff','#a583ff'],['#d9ffe8','#5fe0a8']];
+  function resize(){
+    W = innerWidth; H = innerHeight;
+    c.width = W * DPR; c.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize(); addEventListener('resize', resize);
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+
+  function burst(x, y, scale){
+    var col = PAL[(Math.random() * PAL.length) | 0];
+    var n = Math.round((reduce ? 30 : 56) * (scale || 1));
+    var pw = rnd(2.4, 5) * (scale || 1);
+    for (var i = 0; i < n; i++){
+      var a = Math.PI * 2 * i / n + rnd(-.08, .08), v = pw * rnd(.5, 1.2);
+      parts.push({x:x, y:y, vx:Math.cos(a)*v, vy:Math.sin(a)*v,
+        life:1, dec:rnd(.008,.016), sz:rnd(.9,2.1), c:i%3 ? col[1] : col[0]});
+    }
+  }
+  function launch(tx, ty){
+    tx = (tx === undefined) ? rnd(W * .2, W * .8) : tx;
+    ty = (ty === undefined) ? rnd(H * .15, H * .42) : ty;
+    rockets.push({x: tx + rnd(-10, 10), y: H + 10, tx: tx, ty: ty,
+      t: 0, dur: rnd(34, 48)});
+  }
+  function frame(){
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,.2)';
+    ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = rockets.length - 1; i >= 0; i--){
+      var r = rockets[i], p = ++r.t / r.dur;
+      var x = r.x + (r.tx - r.x) * p;
+      var y = r.y + (r.ty - r.y) * (p*p*(3-2*p));
+      ctx.beginPath(); ctx.arc(x, y + 6, 1.5, 0, 6.3);
+      ctx.fillStyle = 'rgba(255,220,170,.5)'; ctx.fill();
+      if (p >= 1){ burst(r.tx, r.ty); rockets.splice(i,1); }
+    }
+    for (var j = parts.length - 1; j >= 0; j--){
+      var q = parts[j];
+      q.x += q.vx; q.y += q.vy; q.vy += .035; q.vx *= .987; q.vy *= .987;
+      q.life -= q.dec;
+      if (q.life <= 0){ parts.splice(j,1); continue; }
+      ctx.globalAlpha = Math.max(q.life, 0);
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.sz * (.4 + q.life*.7), 0, 6.3);
+      ctx.fillStyle = q.c; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  var lastL = 0;
+  function auto(){
+    if (Date.now() - lastL > 2600){ lastL = Date.now(); launch(); }
+    setTimeout(auto, 500);
+  }
+  function finale(){
+    var n = 0;
+    (function go(){
+      if (n++ > 12) return;
+      launch(rnd(W*.15, W*.85), rnd(H*.12, H*.45));
+      setTimeout(go, 320);
+    })();
+    lastL = Date.now() + 4000;
+  }
+  document.addEventListener('pointerdown', function(e){
+    burst(e.clientX, e.clientY, 1.1);
+  }, {passive:true});
+
+  if (!reduce){ requestAnimationFrame(frame); auto(); }
+  else { requestAnimationFrame(frame); }
+  launch(); 
+})();
+</script>
+</body>
+</html>
